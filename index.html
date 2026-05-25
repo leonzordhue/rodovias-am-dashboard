@@ -1,0 +1,1067 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1A2B5E" />
+  <title>Observatório de Sinistros — Rodovias do Amazonas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Lexend+Deca:wght@300;400;500;600;700;800;900&family=Lexend+Zetta:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --azul: #1A2B5E;
+      --azul-hover: #152347;
+      --azul-claro:  #EBF0FA;
+      --azul-borda:  #C4D0E8;
+      --amarelo:     #F5A623;
+      --amarelo-cl:  #FEF3DC;
+      --amarelo-brd: #F5C878;
+      --verde: #2D8540;
+      --vermelho:    #D93025;
+      --vermelho-cl: #FDECEA;
+      --cinza-txt:   #1A2540;
+      --cinza-med:   #4A5568;
+      --cinza-aux:   #8896A8;
+      --cinza-bg:    #F5F7FB;
+      --borda:       #E0E6F0;
+      --branco:      #FFFFFF;
+      --font: 'Lexend Deca', 'Outfit', sans-serif;
+      --shadow:      0 2px 16px rgba(26,43,94,0.09), 0 0 0 1px var(--borda);
+      --shadow-md:   0 4px 24px rgba(26,43,94,0.12);
+      --azul-mid: #1E3575;
+      --verde-gov: #2D8540;
+      --verde-cl: #E8F5EC;
+      --verde-brd: rgba(45,133,64,0.28);
+      --font-head: 'Lexend Zetta', 'Outfit', sans-serif;
+      --font-cond: 'Barlow Condensed', 'Outfit', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font);
+      background: var(--cinza-bg);
+      color: var(--cinza-txt);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* LOADER */
+    .loader-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(26,43,94,0.92);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1.25rem;
+    }
+    .loader-overlay.show { display: flex; }
+    .loader-ring {
+      width: 52px; height: 52px;
+      border: 3px solid rgba(255,255,255,0.15);
+      border-top-color: var(--amarelo);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    .loader-text { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+
+    /* SEINFRA HEADER */
+    .seinfra-header {
+      background: #fff;
+      padding: .6rem 2rem;
+      display: flex;
+      align-items: center;
+      position: sticky; top: 0; z-index: 200;
+      box-shadow: 0 2px 8px rgba(26,43,94,0.08);
+      border-bottom: 4px solid transparent;
+      border-image: linear-gradient(90deg, #293258 0% 33%, #33A23D 33% 66%, #FFED00 66% 100%) 1;
+    }
+    .seinfra-logo img { height: 34px; width: auto; object-fit: contain; }
+    .seinfra-right { display: flex; align-items: center; gap: .75rem; }
+    .seinfra-badge { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #293258; background: #FFED00; padding: .32em 1em; border-radius: 100px; white-space: nowrap; }
+    .seinfra-status { display: flex; align-items: center; gap: .4rem; font-size: .65rem; font-weight: 600; color: #33A23D; background: rgba(51,162,61,.12); border: 1px solid rgba(51,162,61,.25); padding: .3em .8em; border-radius: 100px; }
+    .seinfra-dot { width: 6px; height: 6px; border-radius: 50%; background: #33A23D; animation: pulse 2s infinite; }
+
+    /* HERO */
+    .page-hero { background: var(--azul); padding: 2.5rem 2rem; position: relative; overflow: hidden; }
+    .page-hero::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-50deg, transparent, transparent 48px, rgba(255,255,255,0.02) 48px, rgba(255,255,255,0.02) 49px); }
+    .page-hero-accent { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(to bottom, var(--amarelo), transparent); }
+    .page-hero-inner { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; }
+    .page-hero-eyebrow { font-size: .68rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--amarelo); margin-bottom: .5rem; }
+    .page-hero-title { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 900; color: var(--branco); letter-spacing: -.02em; line-height: 1.1; }
+    .page-hero-sub { font-size: .9rem; color: rgba(255,255,255,0.6); margin-top: .4rem; }
+    .hero-wave { overflow: hidden; line-height: 0; }
+    .hero-wave svg { display: block; width: 100%; }
+
+    /* CONTROLS */
+    .controls-bar {
+      background: var(--branco); border-bottom: 1px solid var(--borda);
+      padding: 1rem 2rem;
+      display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+      position: sticky; top: 72px; z-index: 90;
+      box-shadow: 0 2px 8px rgba(26,43,94,0.05);
+    }
+    .btn { display: inline-flex; align-items: center; gap: .45rem; padding: .6rem 1.2rem; border: none; border-radius: 8px; font-family: var(--font); font-size: .82rem; font-weight: 700; cursor: pointer; transition: all .2s; white-space: nowrap; }
+    .btn-primary { background: var(--azul); color: var(--branco); }
+    .btn-primary:hover { background: var(--azul-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,43,94,.25); }
+    .btn-secondary { background: var(--cinza-bg); color: var(--cinza-txt); border: 1.5px solid var(--borda); }
+    .btn-secondary:hover { border-color: var(--azul); color: var(--azul); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+
+    .search-wrap { flex: 1; min-width: 200px; display: flex; align-items: center; gap: .5rem; background: var(--cinza-bg); border: 1.5px solid var(--borda); border-radius: 8px; padding: .55rem 1rem; transition: border-color .2s; }
+    .search-wrap:focus-within { border-color: var(--azul); }
+    .search-wrap input { flex: 1; border: none; background: transparent; font-family: var(--font); font-size: .88rem; color: var(--cinza-txt); outline: none; }
+
+    .filter-select { font-family: var(--font); font-size: .85rem; font-weight: 500; color: var(--cinza-txt); background: var(--cinza-bg); border: 1.5px solid var(--borda); border-radius: 8px; padding: .58rem 2.2rem .58rem .85rem; outline: none; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238896A8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .75rem center; min-width: 160px; transition: border-color .2s; }
+    .filter-select:focus { border-color: var(--azul); }
+
+    /* ALERT */
+    .alert-bar { margin: .75rem 2rem; padding: .85rem 1.25rem; border-radius: 8px; font-size: .85rem; font-weight: 500; display: none; }
+    .alert-bar.show { display: block; }
+    .alert-bar.error   { background: var(--vermelho-cl); border: 1px solid rgba(217,48,37,.25); color: var(--vermelho); }
+    .alert-bar.success { background: #E6F4ED; border: 1px solid rgba(0,123,62,.2); color: var(--verde); }
+    .alert-bar.info    { background: var(--azul-claro); border: 1px solid var(--azul-borda); color: var(--azul); }
+
+    /* MAIN */
+    main { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+    .section-title { font-size: .7rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--cinza-aux); margin-bottom: 1rem; margin-top: .5rem; display: flex; align-items: center; gap: .6rem; }
+    .section-title::before { content: ""; display: inline-block; width: 16px; height: 2px; background: var(--amarelo); border-radius: 2px; }
+
+    /* KPI */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .kpi-card { background: var(--branco); border-radius: 12px; box-shadow: var(--shadow); padding: 1.5rem 1.5rem 1.4rem; position: relative; overflow: hidden; transition: box-shadow .2s, transform .2s; }
+    .kpi-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--azul), var(--azul-hover)); }
+    .kpi-card.fatal::before { background: linear-gradient(90deg, var(--vermelho), #F56565); }
+    .kpi-label { font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cinza-aux); margin-bottom: .75rem; }
+    .kpi-value { font-size: 2.6rem; font-weight: 900; line-height: 1; color: var(--azul); letter-spacing: -.03em; margin-bottom: .35rem; }
+    .kpi-value.fatal { color: var(--vermelho); }
+    .kpi-sub { font-size: .72rem; color: var(--cinza-aux); font-weight: 500; }
+    .kpi-icon { position: absolute; top: 1.25rem; right: 1.25rem; font-size: 2rem; opacity: .1; }
+
+    /* CHARTS */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+    .charts-grid.triple { grid-template-columns: 1fr 1fr 1fr; }
+    @media (max-width: 900px) { .charts-grid, .charts-grid.triple { grid-template-columns: 1fr; } }
+    .chart-card { background: var(--branco); border-radius: 12px; box-shadow: var(--shadow); padding: 1.5rem; transition: box-shadow .2s; }
+    .chart-card:hover { box-shadow: var(--shadow-md); }
+    .chart-title { font-size: .85rem; font-weight: 700; color: var(--cinza-txt); margin-bottom: .2rem; }
+    .chart-sub { font-size: .7rem; color: var(--cinza-aux); margin-bottom: 1.25rem; }
+    .chart-wrap { position: relative; height: 260px; }
+
+    /* TABLE */
+    .table-card { background: var(--branco); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 2rem; }
+    .table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--borda); background: var(--azul-claro); display: flex; align-items: center; justify-content: space-between; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+    thead { background: var(--azul); }
+    thead th { padding: .85rem 1rem; text-align: left; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.85); }
+    tbody tr { border-bottom: 1px solid var(--borda); transition: background .15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--azul-claro); }
+    tbody td { padding: .8rem 1rem; color: var(--cinza-txt); vertical-align: middle; }
+
+    .empty-state { text-align: center; padding: 3rem 2rem; display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+    .empty-icon { font-size: 3rem; opacity: .3; }
+    .empty-title { font-size: 1rem; font-weight: 700; color: var(--cinza-med); }
+    .empty-sub { font-size: .82rem; color: var(--cinza-aux); }
+
+    /* PAGINATION */
+    .pagination { padding: 1rem 1.5rem; border-top: 1px solid var(--borda); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .page-info { font-size: .75rem; color: var(--cinza-aux); font-weight: 600; }
+    .page-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .page-btn { min-width: 34px; height: 34px; border: 1.5px solid var(--borda); border-radius: 6px; background: var(--branco); font-family: var(--font); font-size: .78rem; font-weight: 700; color: var(--cinza-med); cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; }
+    .page-btn:hover { border-color: var(--azul); color: var(--azul); }
+    .page-btn.active { background: var(--azul); border-color: var(--azul); color: var(--branco); }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    a.noticia-link { color: var(--azul); font-weight: 700; font-size: .75rem; text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .15s; }
+    a.noticia-link:hover { border-color: var(--azul); }
+
+    .badge { display: inline-block; font-size: .62rem; font-weight: 700; padding: .22em .7em; border-radius: 100px; letter-spacing: .04em; white-space: nowrap; border: 1px solid transparent; }
+    .badge-federal  { background: var(--azul-claro); border-color: var(--azul-borda); color: var(--azul); }
+    .badge-estadual { background: var(--amarelo-cl); border-color: var(--amarelo-brd); color: #7A4F00; }
+    .badge-fatal    { background: var(--vermelho-cl); border-color: rgba(217,48,37,.25); color: var(--vermelho); }
+    .badge-geral    { background: var(--cinza-bg); border-color: var(--borda); color: var(--cinza-med); }
+    .badge-ni       { background: var(--cinza-bg); border-color: var(--borda); color: var(--cinza-aux); }
+
+    /* FOOTER */
+    .site-footer { background: var(--branco); border-top: 2px solid var(--azul); padding: 1.75rem 2rem; margin-top: 2rem; }
+    .footer-inner { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .footer-brand { display: flex; align-items: center; gap: .75rem; }
+    .footer-icon { width: 34px; height: 34px; border-radius: 6px; background: var(--azul); display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+    .footer-name { font-size: .9rem; font-weight: 800; color: var(--azul); }
+    .footer-name span { color: var(--amarelo); }
+    .footer-sub { font-size: .65rem; color: var(--cinza-aux); }
+    .footer-copy { font-size: .68rem; color: var(--cinza-aux); }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 680px) { main { padding: 1.25rem; } .controls-bar { padding: .75rem 1.25rem; } }
+  
+    /* IDENTIDADE SEINFRA 2026 — TOPBAR HEADER FOOTER (override do legado) */
+    .topbar-gov { background: var(--azul); padding: 0.35rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+    .topbar-gov-text { font-family: var(--font-cond); font-size: 0.65rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+    .topbar-gov-live { display: flex; align-items: center; gap: 0.4rem; font-family: var(--font-cond); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amarelo); }
+    .topbar-gov .topbar-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amarelo); animation: pulse 2s ease-in-out infinite; }
+    header.site-header { background: #fff; padding: 0.85rem 2rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 2.5px solid var(--azul); position: sticky; top: 0; z-index: 200; box-shadow: 0 2px 20px rgba(26,43,94,0.08); }
+    header.site-header .header-brand { display: flex; align-items: center; gap: 1.1rem; }
+    .brand-gov { display: flex; align-items: center; gap: 0.65rem; }
+    .brand-brasao { height: 50px; width: auto; display: block; }
+    .brand-gov-text { display: flex; flex-direction: column; line-height: 1; gap: 0.1rem; }
+    .brand-gov-label { font-family: var(--font-cond); font-size: 0.7rem; font-weight: 700; color: var(--verde); letter-spacing: 0.12em; text-transform: uppercase; }
+    .brand-gov-estado { font-family: var(--font-cond); font-size: 1.45rem; font-weight: 900; color: var(--azul); letter-spacing: 0.02em; line-height: 1; }
+    .brand-gov-slogan { font-family: var(--font-cond); font-size: 0.6rem; font-weight: 600; color: var(--verde); letter-spacing: 0.15em; text-transform: uppercase; }
+    .brand-divider { width: 1.5px; height: 44px; background: linear-gradient(to bottom, transparent, var(--borda), transparent); margin: 0 0.2rem; flex-shrink: 0; }
+    .brand-seinfra { display: flex; flex-direction: column; line-height: 1.25; }
+    .brand-seinfra-pre { font-family: 'Lexend Deca', sans-serif; font-size: 0.7rem; font-weight: 400; color: var(--azul); }
+    .brand-seinfra-name { font-family: 'Lexend Zetta', sans-serif; font-size: 0.98rem; font-weight: 700; color: var(--azul); }
+    header.site-header .header-right { display: flex; align-items: center; gap: 0.7rem; }
+    .header-badge-gov { font-family: var(--font-cond); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: var(--azul); padding: 0.35em 1.1em; border-radius: 100px; }
+    .header-live { display: flex; align-items: center; gap: 0.35rem; font-family: var(--font-cond); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--azul); opacity: 0.7; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 6px #22C55E; animation: pulse 2s ease-in-out infinite; }
+    footer.site-footer { background: var(--azul); color: rgba(255,255,255,0.6); padding: 1.5rem 2rem; margin-top: 3rem; border-top: none; }
+    footer.site-footer .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: flex-start; gap: 2rem; flex-wrap: wrap; }
+    .footer-col { flex: 1; min-width: 0; }
+    .footer-item { font-family: var(--font-cond); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.04em; color: rgba(255,255,255,0.6); line-height: 1.9; }
+    .footer-vdiv { width: 1px; background: rgba(255,255,255,0.15); align-self: stretch; flex-shrink: 0; }
+    .footer-brand-wrap { text-align: right; white-space: nowrap; }
+    .footer-brand-pre { font-family: var(--font-cond); font-size: 0.7rem; font-weight: 400; color: rgba(255,255,255,0.5); letter-spacing: 0.08em; text-transform: uppercase; }
+    .footer-brand-nome { font-family: 'Lexend Zetta', sans-serif; font-size: 1.35rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; line-height: 1.1; }
+    @media (max-width: 640px) {
+      header.site-header { padding: 0.55rem 1rem; }
+      .topbar-gov { padding: 0.35rem 1rem; }
+      .topbar-gov-text { display: none; }
+      .brand-brasao { height: 36px; }
+      .brand-gov-estado { font-size: 1.05rem; }
+      .brand-gov-label, .brand-gov-slogan { font-size: 0.55rem; }
+      .brand-seinfra-name { font-size: 0.82rem; }
+      .brand-seinfra-pre { display: none; }
+      .brand-divider { display: none; }
+      .header-badge-gov { display: none; }
+      .header-live { display: none; }
+      footer.site-footer .footer-inner { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+      .footer-vdiv { width: 100%; height: 1px; }
+      .footer-brand-wrap { text-align: left; }
+      footer.site-footer { padding: 1.2rem 1rem; }
+    }
+
+  </style>
+</head>
+<body>
+
+
+<!-- HEADER GOV/SEINFRA 2026 -->
+<div class="topbar-gov">
+  <span class="topbar-gov-text">DMOB — Departamento de Mobilidade · SEINFRA/AM · 2026</span>
+  <div class="topbar-gov-live"><div class="topbar-dot"></div>Online</div>
+</div>
+<header class="site-header">
+  <div class="header-brand">
+    <div class="brand-gov">
+      <img src="https://leonzordhue.github.io/atlas-amazonas/assets/brasao_am.png"
+           alt="Brasão do Amazonas" class="brand-brasao"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div style="display:none;width:50px;height:50px;border-radius:8px;background:var(--azul);color:#fff;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0">🦅</div>
+      <div class="brand-gov-text">
+        <div class="brand-gov-label">Governo do</div>
+        <div class="brand-gov-estado">Amazonas</div>
+        <div class="brand-gov-slogan">A Força da Nossa Gente</div>
+      </div>
+    </div>
+    <div class="brand-divider"></div>
+    <div class="brand-seinfra">
+      <div class="brand-seinfra-pre">Secretaria de</div>
+      <div class="brand-seinfra-name">Infraestrutura</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="header-badge-gov">Obs. Sinistros</span>
+    <div class="header-live"><div class="live-dot"></div>Online</div>
+  </div>
+</header>
+
+
+
+<!-- LOADER -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-text" id="loaderText">Carregando dados...</div>
+</div>
+
+<!-- HERO -->
+<div class="page-hero">
+  <div class="page-hero-accent"></div>
+  <div class="page-hero-inner">
+    <div class="page-hero-eyebrow">⚠️ Monitoramento Contínuo</div>
+    <div class="page-hero-title">Observatório de Sinistros</div>
+    <div class="page-hero-sub">Rodovias do Amazonas · Google News RSS · Atualização diária · 2026
+      <span id="lastUpdate" style="margin-left:1rem;font-size:.75rem;opacity:.7"></span>
+    </div>
+  </div>
+</div>
+<div class="hero-wave">
+  <svg viewBox="0 0 1440 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,28 C360,46 720,8 1080,28 C1260,38 1380,20 1440,28 L1440,40 L0,40 Z" fill="#F5F7FB"/>
+  </svg>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls-bar">
+  <button class="btn btn-primary" id="btnCarregar" onclick="carregarDados()">▶ Carregar Dados</button>
+  <button class="btn btn-secondary" onclick="exportarCSV()">↓ Exportar CSV</button>
+  <button class="btn btn-secondary" onclick="window.location.reload()">↺ Recarregar</button>
+  <div class="search-wrap" style="flex:2;min-width:180px;">
+    <span style="color:var(--cinza-aux)">🔍</span>
+    <input type="text" id="searchInput" placeholder="Filtrar por título, rodovia, município, fonte..." />
+  </div>
+  <select class="filter-select" id="rodoviaSelect">
+    <option value="">Todas as rodovias</option>
+  </select>
+  <select class="filter-select" id="viaSelect">
+    <option value="">Todos os tipos de via</option>
+    <option value="Federal">Federal</option>
+    <option value="Estadual">Estadual</option>
+  </select>
+  <button class="btn btn-primary" onclick="aplicarFiltros()">🔎 Filtrar</button>
+</div>
+
+<div class="alert-bar" id="alert"></div>
+
+<!-- MAIN -->
+<main>
+  <div class="section-title">Indicadores Gerais</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total de Notícias</div>
+      <div class="kpi-value" id="kpiTotal">—</div>
+      <div class="kpi-sub">registros coletados</div>
+      <div class="kpi-icon">📰</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Rodovias Monitoradas</div>
+      <div class="kpi-value" id="kpiRodovias">—</div>
+      <div class="kpi-sub">identificadas automaticamente</div>
+      <div class="kpi-icon">🛣️</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Municípios Afetados</div>
+      <div class="kpi-value" id="kpiMunicipios">—</div>
+      <div class="kpi-sub">no estado do Amazonas</div>
+      <div class="kpi-icon">📍</div>
+    </div>
+    <div class="kpi-card fatal">
+      <div class="kpi-label">Ocorrências Fatais</div>
+      <div class="kpi-value fatal" id="kpiFatais">—</div>
+      <div class="kpi-sub">acidentes com vítimas fatais</div>
+      <div class="kpi-icon">⚠️</div>
+    </div>
+  </div>
+
+  <div class="section-title">Distribuição por Categoria</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Rodovias com Mais Ocorrências</div>
+      <div class="chart-sub">top 10 · por número de notícias</div>
+      <div class="chart-wrap"><canvas id="chartRodovias"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Tipo de Acidente / Sinistro</div>
+      <div class="chart-sub">classificação automática por palavras-chave</div>
+      <div class="chart-wrap"><canvas id="chartAcidentes"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-grid triple">
+    <div class="chart-card">
+      <div class="chart-title">Municípios com Mais Ocorrências</div>
+      <div class="chart-sub">top 8 municípios do AM</div>
+      <div class="chart-wrap"><canvas id="chartMunicipios"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Tipo de Via</div>
+      <div class="chart-sub">federal vs estadual</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="chartVia"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Evolução Mensal</div>
+      <div class="chart-sub">volume de notícias ao longo do tempo</div>
+      <div class="chart-wrap"><canvas id="chartMensal"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-title">Notícias Coletadas</div>
+  <div class="table-card">
+    <div class="table-header">
+      <div>
+        <div class="chart-title">Todas as Notícias</div>
+        <div class="chart-sub" id="tableInfo">—</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="tabelaNoticias">
+        <thead>
+          <tr>
+            <th>#</th><th>Data</th><th>Título</th><th>Fonte</th>
+            <th>Via</th><th>Rodovia</th><th>Município</th><th>Tipo</th><th>Link</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaBody">
+          <tr><td colspan="9">
+            <div class="empty-state">
+              <div class="empty-icon">📡</div>
+              <div class="empty-title">Aguardando dados</div>
+              <div class="empty-sub">Clique em "Carregar Dados" para iniciar</div>
+            </div>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" id="paginacao" style="display:none">
+      <div class="page-info" id="pageInfo"></div>
+      <div class="page-btns" id="pageBtns"></div>
+    </div>
+  </div>
+</main>
+
+<!-- FOOTER 2026 -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <div class="footer-item">www.seinfra.am.gov.br</div>
+      <div class="footer-item">Instagram: @seinfra.am</div>
+      <div class="footer-item">TikTok: @seinfra.am</div>
+      <div class="footer-item">facebook.com/seinfra.AM</div>
+    </div>
+    <div class="footer-vdiv"></div>
+    <div class="footer-col">
+      <div class="footer-item">gabinete@seinfra.am.gov.br</div>
+      <div class="footer-item">Fone: (92) 9 9263-0198</div>
+      <div class="footer-item">Av. Arq. José Henriques Bento Rodrigues, 3760</div>
+      <div class="footer-item">Monte das Oliveiras · Manaus/AM · CEP: 69093-149</div>
+    </div>
+    <div class="footer-vdiv"></div>
+    <div class="footer-brand-wrap">
+      <div class="footer-brand-pre">Secretaria de</div>
+      <div class="footer-brand-nome">Infraestrutura</div>
+    </div>
+  </div>
+</footer>
+
+
+
+
+<script>
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║  AKE — AXIOMATIC KERNEL ENGINE · UNIFIED FIELD THEORY                       ║
+// ║  Protocolo: UFT-1.0 · Perfil Dependente · Backend: Google Sheets            ║
+// ╠══════════════════════════════════════════════════════════════════════════════╣
+// ║  @domain    Segurança Viária — Observatório de Sinistros Rodoviários/AM     ║
+// ║  @author    Paulo Esteves Fernandes Neto — Chefe DMOB/SEINFRA-AM            ║
+// ║  @version   1.0.0-ake                                                       ║
+// ║  @build     GENESIS_RETROFIT                                                ║
+// ║  @created   2026-03-24                                                      ║
+// ║  @repo      github.com/leonzordhue/rodovias-am-dashboard                    ║
+// ║                                                                              ║
+// ║  CLASSIFICAÇÃO AKE:                                                          ║
+// ║    Perfil:        Dependente (Library remota via Google Sheets gviz/tq)      ║
+// ║    Camada 1 (Library):   REMOTA — Planilha pública Google Sheets (CSV)      ║
+// ║    Camada 2 (Logic):     Parser CSV, normalização de rodovias, agregações   ║
+// ║    Camada 3 (Metadata):  JSDoc de autoridade em axiomas                      ║
+// ║    Camada 4 (Log):       AKE_BUILD_LOG ativo                                ║
+// ║    Camada 5 (Evolution): Pronto para iteração evolutiva                     ║
+// ║    Camada 6 (UI):        Chart.js + Tabela paginada + KPIs + CSV export     ║
+// ║                                                                              ║
+// ║  DEPENDÊNCIAS EXTERNAS:                                                      ║
+// ║    - Google Sheets gviz/tq endpoint (DADOS — ponto de falha)                ║
+// ║    - Chart.js 4.4.0 (gráficos)                                              ║
+// ║    - Google Fonts: Outfit                                                    ║
+// ║                                                                              ║
+// ║  ⚠ NOTA AKE-SOV: Este arquivo NÃO é soberano. Os dados dependem da         ║
+// ║  disponibilidade da planilha Google. Em caso de indisponibilidade, o         ║
+// ║  sistema exibe estado vazio. Candidato a futura migração para Library        ║
+// ║  interna com snapshot periódico.                                             ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
+
+// ============================================================================
+// CAMADA 4 — LOG ENGINE (AKE_BUILD_LOG)
+// Regra AKE-LOG-001: Nenhuma entrada pode ser removida.
+// Regra AKE-LOG-002: A IA deve consultar este log antes de qualquer modificação.
+// ============================================================================
+var AKE_BUILD_LOG = [
+  {
+    build: "1.0.0-ake",
+    data: "2026-03-24T10:00:00-04:00",
+    autor: "Paulo Esteves Fernandes Neto",
+    ia_assistente: "Claude Opus 4.6",
+    tipo: "GENESIS_RETROFIT",
+    descricao: "Retrofit AKE aplicado ao index_dashboard.html existente. Nenhuma funcionalidade alterada. Perfil Dependente — Library remota via Google Sheets.",
+    estado_pre_retrofit: {
+      linhas: 823,
+      funcionalidade: "100% operacional",
+      dados: "Planilha Google Sheets (gviz/tq CSV) — aba 'Noticias'",
+      sheet_id: "1y7h-FRn0jBfhlr9e7EwDBNES-0hCUhSeAf5s4tVEWxE",
+      charts: "5 (rodovias, acidentes, municípios, via, mensal)",
+      kpis: "4 (total, rodovias, municípios, fatais)",
+      tabela: "Paginada com filtros e exportação CSV"
+    },
+    decisoes: [
+      "Classificar como Perfil Dependente — Library remota, não soberano",
+      "Documentar endpoint gviz/tq como ponto de falha único",
+      "JSDoc aplicado em normalizarRodovia(), parseCSV(), contarPor(), renderKPIs(), renderCharts()",
+      "Registrar candidatura a migração futura para Library interna com snapshot",
+      "Manter var em vez de const — código original usa ES5 por design"
+    ],
+    axiomas_identificados: [
+      "normalizarRodovia() — Normalização de siglas rodoviárias (BR-xxx, AM-xxx)",
+      "parseCSV() — Parser CSV determinístico com suporte a campos com aspas",
+      "contarPor() — Agregação genérica por campo categórico com exclusão",
+      "topN() — Ranking por contagem decrescente (top N)",
+      "renderKPIs() — Cálculo de indicadores: total, rodovias únicas, municípios, fatais",
+      "renderCharts() — 5 visualizações: rodovias, acidentes, municípios, via, evolução mensal",
+      "badgeVia() / badgeTipo() — Classificação visual por jurisdição e gravidade"
+    ],
+    tentativas_falhas: [],
+    erros_corrigidos: []
+  }
+];
+
+// ============================================================================
+// CAMADA 1 — THE LIBRARY (Conhecimento Estático / Remoto)
+// ⚠ Library REMOTA — dados carregados via fetch em tempo de execução.
+// Regra AKE-LIB-001: Fonte documentada mesmo quando remota.
+// ============================================================================
+
+/**
+ * @meta Metadados de proveniência da fonte de dados
+ * @source Google News RSS (coleta automatizada) → Google Sheets (armazenamento)
+ * @description Notícias de sinistros rodoviários no Amazonas coletadas via
+ *              Google News RSS e armazenadas em planilha pública. Campos incluem
+ *              Data/Hora, Título, Fonte, Rodovia, Município, Tipo de Via,
+ *              Tipo de Acidente/Sinistro, Link.
+ * @endpoint gviz/tq?tqx=out:csv — endpoint público Google Sheets
+ * @sheet_id 1y7h-FRn0jBfhlr9e7EwDBNES-0hCUhSeAf5s4tVEWxE
+ * @sheet_name Noticias
+ * @update_frequency Diária (coleta RSS automatizada)
+ * @responsible Paulo E. F. Neto — DMOB/SEINFRA-AM
+ * @sovereignty DEPENDENTE — dados residem em servidor externo (Google)
+ * @ake_rule AKE-LIB-001
+ */
+
+// ── Configuração da Fonte Remota ──
+var SHEET_ID   = '1y7h-FRn0jBfhlr9e7EwDBNES-0hCUhSeAf5s4tVEWxE';
+var SHEET_NAME = 'Noticias';
+// Força cache-bust a cada carga
+var CSV_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
+              '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(SHEET_NAME) +
+              '&t=' + Date.now();
+
+// ================== ESTADO ==================
+var todosRegistros  = [];
+var registrosFiltro = [];
+var paginaAtual     = 1;
+var itensPorPagina  = 25;
+var charts          = {};
+
+// ================== UTILIDADES ==================
+function showLoader(msg) {
+  var el = document.getElementById('loaderText');
+  if (el) el.textContent = msg || 'Carregando...';
+  var ov = document.getElementById('loader');
+  if (ov) ov.classList.add('show');
+}
+function hideLoader() {
+  var ov = document.getElementById('loader');
+  if (ov) ov.classList.remove('show');
+}
+function setStatus(msg) {
+  // Null-safe: só atualiza se o elemento existir
+  var el = document.getElementById('statusText');
+  if (el) el.textContent = msg;
+}
+function setLastUpdate() {
+  var el = document.getElementById('lastUpdate');
+  if (el) el.textContent = '· Atualizado: ' + new Date().toLocaleString('pt-BR');
+}
+function showAlert(msg, tipo) {
+  var el = document.getElementById('alert');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'alert-bar ' + tipo + ' show';
+  setTimeout(function() { el.classList.remove('show'); }, 6000);
+}
+function destruirCharts() {
+  Object.values(charts).forEach(function(c) { if (c) c.destroy(); });
+  charts = {};
+}
+
+// ============================================================================
+// CAMADA 2 — THE LOGIC CORE (Motor Axiomático)
+// Regra AKE-AXM-001: Nenhuma função de cálculo sem citação de fonte.
+// ============================================================================
+
+/**
+ * AXIOMA: Normalização de siglas rodoviárias brasileiras
+ * @source  DNIT — Sistema Nacional de Viação (SNV). Padrão: XX-NNN
+ *          onde XX = jurisdição (BR/AM) e NNN = número da rodovia.
+ *          Dados de entrada vêm de scraping RSS com formatação inconsistente.
+ * @logic   Regex captura padrão (BR|AM) seguido de 2-3 dígitos, normaliza para XX-NNN
+ * @domain  Válido para rodovias federais (BR) e estaduais (AM) do Amazonas
+ * @axiom_type Computacional (regex + normalização de string)
+ * @sanity_check normalizarRodovia("br174") === "BR-174"
+ * @ake_rule AKE-AXM-001
+ */
+function normalizarRodovia(rod) {
+  if (!rod || rod === 'Nao identificada') return rod;
+  var r = rod.trim().toUpperCase();
+  if (/^(BR|AM)-\d{2,3}$/.test(r)) return r;
+  var match = r.match(/(BR|AM)[\s-]*(\d{2,3})/i);
+  if (match) return match[1].toUpperCase() + '-' + match[2];
+  return rod;
+}
+
+// ================== CORES ==================
+var PALETTE = [
+  '#1A2B5E','#F5A623','#007B3E','#0E4DA4','#E05C1A',
+  '#1B6BAD','#C4860A','#166534','#7C3AED','#0891B2',
+  '#B45309','#1E40AF','#15803D','#9D174D','#0369A1'
+];
+function cores(n) {
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(PALETTE[i % PALETTE.length]);
+  return out;
+}
+
+// ================== CARREGAR DADOS ==================
+function carregarDados() {
+  // Regenera URL com novo timestamp para evitar cache
+  CSV_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
+            '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(SHEET_NAME) +
+            '&t=' + Date.now();
+
+  showLoader('Buscando dados da planilha...');
+  setStatus('Carregando...');
+  var btn = document.getElementById('btnCarregar');
+  if (btn) btn.disabled = true;
+
+  fetch(CSV_URL)
+    .then(function(r) {
+      if (!r.ok) throw new Error('Planilha não encontrada ou não pública (status ' + r.status + ')');
+      return r.text();
+    })
+    .then(function(csvText) {
+      todosRegistros = parseCSV(csvText);
+      if (todosRegistros.length === 0) {
+        throw new Error('Nenhuma notícia encontrada na aba "Noticias". Verifique se a planilha tem dados.');
+      }
+
+      todosRegistros.forEach(function(item) {
+        var r = item['Rodovia'] || item['rodovia'] || '';
+        item['Rodovia'] = normalizarRodovia(r);
+        // Garante campo Município normalizado
+        if (!item['Município'] && item['Municipio']) item['Município'] = item['Municipio'];
+      });
+
+      // ── Atualiza UI — com null-safe ──
+      setStatus('Dados carregados ✅');
+      setLastUpdate();
+
+      renderKPIs();
+      renderCharts();
+      popularDropdowns();
+      registrosFiltro = todosRegistros.slice();
+      renderTabela();
+
+      showAlert('✅ ' + todosRegistros.length + ' notícias carregadas com sucesso!', 'success');
+    })
+    .catch(function(err) {
+      showAlert('❌ ' + err.message, 'error');
+      setStatus('Erro ao carregar');
+      console.error(err);
+    })
+    .finally(function() {
+      hideLoader();
+      var btn = document.getElementById('btnCarregar');
+      if (btn) btn.disabled = false;
+    });
+}
+
+/**
+ * AXIOMA: Parser CSV determinístico com suporte a campos com aspas
+ * @source  RFC 4180 — Common Format and MIME Type for CSV Files
+ * @logic   Split por linhas, extrai headers, mapeia valores por índice.
+ *          parseCSVLine() trata campos entre aspas duplas e escapes ("").
+ * @domain  Válido para qualquer CSV UTF-8 com headers na primeira linha
+ * @axiom_type Computacional (parser determinístico)
+ * @ake_rule AKE-AXM-001
+ */
+function parseCSV(csv) {
+  if (!csv || !csv.trim()) return [];
+  var lines = csv.trim().split('\n');
+  if (lines.length < 2) return [];
+  var headers = parseCSVLine(lines[0]);
+  var rows = [];
+  for (var i = 1; i < lines.length; i++) {
+    var vals = parseCSVLine(lines[i]);
+    if (!vals.length || vals.every(function(v) { return !v; })) continue;
+    var obj = {};
+    headers.forEach(function(h, idx) {
+      var key = h.replace(/^"|"$/g, '').trim();
+      var val = (vals[idx] || '').replace(/^"|"$/g, '').trim();
+      obj[key] = val;
+    });
+    rows.push(obj);
+  }
+  return rows;
+}
+
+function parseCSVLine(line) {
+  var result = [], current = '', inQuote = false;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line[i];
+    if (ch === '"') {
+      if (inQuote && line[i+1] === '"') { current += '"'; i++; }
+      else inQuote = !inQuote;
+    } else if (ch === ',' && !inQuote) {
+      result.push(current); current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+// ================== DROPDOWNS ==================
+function popularDropdowns() {
+  // Rodovias
+  var rodSet = new Set();
+  todosRegistros.forEach(function(n) {
+    var r = n['Rodovia'] || '';
+    if (r && r !== 'Nao identificada') rodSet.add(r);
+  });
+  var rodovias = Array.from(rodSet).sort(function(a,b) {
+    var aB = a.startsWith('BR'), bB = b.startsWith('BR');
+    if (aB && !bB) return -1;
+    if (!aB && bB) return 1;
+    return a.localeCompare(b);
+  });
+  var sel = document.getElementById('rodoviaSelect');
+  if (sel) {
+    sel.innerHTML = '<option value="">Todas as rodovias</option>';
+    rodovias.forEach(function(r) {
+      var opt = document.createElement('option');
+      opt.value = r; opt.textContent = r;
+      sel.appendChild(opt);
+    });
+  }
+}
+
+/**
+ * AXIOMA: Cálculo de indicadores-chave de sinistralidade
+ * @source  Dados coletados de Google News RSS — classificação manual e automática
+ * @logic   Total = count(registros) | Rodovias = count(unique(Rodovia)) excl. "Nao identificada" |
+ *          Municípios = count(unique(Município)) excl. vazios | Fatais = count(tipo contains "fatal")
+ * @domain  Válido para qualquer conjunto de registros com campos Rodovia, Município, Tipo de Acidente
+ * @axiom_type Computacional (agregação Set + contagem condicional)
+ * @ake_rule AKE-AXM-001
+ */
+function renderKPIs() {
+  var total = todosRegistros.length;
+  var rodSet = new Set(todosRegistros
+    .map(function(n) { return n['Rodovia']; })
+    .filter(function(v) { return v && v !== 'Nao identificada'; }));
+  var munSet = new Set(todosRegistros
+    .map(function(n) { return n['Município'] || n['Municipio']; })
+    .filter(function(v) { return v && v !== 'Nao identificado' && v !== ''; }));
+  var fatais = todosRegistros.filter(function(n) {
+    return (n['Tipo de Acidente/Sinistro'] || n['tipo_acidente'] || '').toLowerCase().includes('fatal');
+  }).length;
+
+  var el;
+  el = document.getElementById('kpiTotal');     if (el) el.textContent = total.toLocaleString('pt-BR');
+  el = document.getElementById('kpiRodovias');  if (el) el.textContent = rodSet.size;
+  el = document.getElementById('kpiMunicipios');if (el) el.textContent = munSet.size;
+  el = document.getElementById('kpiFatais');    if (el) el.textContent = fatais;
+}
+
+// ================== GRÁFICOS ==================
+var CHART_OPT = {
+  plugins: {
+    legend: { labels: { color: '#4A5568', font: { family: 'Outfit', size: 11 } } },
+    tooltip: { backgroundColor: '#1A2540', titleColor: '#fff', bodyColor: '#cbd5e0' }
+  },
+  scales: {
+    x: { ticks: { color: '#8896A8', font: { family: 'Outfit', size: 10 } }, grid: { color: '#E0E6F0' } },
+    y: { ticks: { color: '#8896A8', font: { family: 'Outfit', size: 10 } }, grid: { color: '#E0E6F0' } }
+  }
+};
+
+/**
+ * AXIOMA: Agregação genérica por campo categórico
+ * @logic   Conta ocorrências de cada valor único em um campo, excluindo valores especificados
+ * @axiom_type Computacional (reduce sobre campo categórico)
+ * @ake_rule AKE-AXM-001
+ */
+function contarPor(lista, campo, excluir) {
+  excluir = excluir || [];
+  var cnt = {};
+  lista.forEach(function(n) {
+    var v = n[campo] || 'Não identificado';
+    if (excluir.indexOf(v) >= 0) return;
+    cnt[v] = (cnt[v] || 0) + 1;
+  });
+  return cnt;
+}
+
+/**
+ * AXIOMA: Ranking por contagem decrescente (top N)
+ * @logic   Ordena entries por valor desc, retorna primeiros N
+ * @axiom_type Computacional (sort + slice determinístico)
+ * @ake_rule AKE-AXM-001
+ */
+function topN(obj, n) {
+  return Object.entries(obj).sort(function(a,b) { return b[1]-a[1]; }).slice(0, n);
+}
+
+/**
+ * AXIOMA: Visualização estatística de sinistros — 5 gráficos
+ * @source  Dados da planilha Google Sheets — campos Rodovia, Tipo de Acidente,
+ *          Município, Tipo de Via, Data/Hora
+ * @logic   Chart 1: Top 10 rodovias por nº de sinistros (bar horizontal)
+ *          Chart 2: Distribuição por tipo de acidente (doughnut)
+ *          Chart 3: Top 8 municípios afetados (bar vertical)
+ *          Chart 4: Jurisdição Federal vs Estadual (pie)
+ *          Chart 5: Evolução mensal (line com fill)
+ * @axiom_type Computacional (agregação + visualização determinística)
+ * @ake_rule AKE-AXM-001
+ */
+function renderCharts() {
+  destruirCharts();
+
+  // Rodovias
+  var cntRod = contarPor(todosRegistros, 'Rodovia', ['Nao identificada']);
+  var topRod = topN(cntRod, 10);
+  if (topRod.length) {
+    charts.rodovias = new Chart(document.getElementById('chartRodovias'), {
+      type: 'bar',
+      data: { labels: topRod.map(function(x){return x[0];}), datasets: [{ data: topRod.map(function(x){return x[1];}), backgroundColor: cores(topRod.length), borderRadius: 5, borderSkipped: false, barPercentage: .6 }] },
+      options: Object.assign({}, CHART_OPT, { indexAxis: 'y', plugins: Object.assign({}, CHART_OPT.plugins, { legend: { display: false } }) })
+    });
+  }
+
+  // Acidentes
+  var cntAc = contarPor(todosRegistros, 'Tipo de Acidente/Sinistro', []);
+  var topAc = topN(cntAc, 8);
+  if (topAc.length) {
+    charts.acidentes = new Chart(document.getElementById('chartAcidentes'), {
+      type: 'doughnut',
+      data: { labels: topAc.map(function(x){return x[0];}), datasets: [{ data: topAc.map(function(x){return x[1];}), backgroundColor: cores(topAc.length), borderWidth: 2, borderColor: '#F5F7FB', hoverOffset: 8 }] },
+      options: { cutout: '65%', plugins: { legend: { position: 'right', labels: { color: '#4A5568', font: { family:'Outfit', size:10 }, boxWidth:12, padding:10 } }, tooltip: CHART_OPT.plugins.tooltip } }
+    });
+  }
+
+  // Municípios
+  var cntMun = contarPor(todosRegistros, 'Município', ['Nao identificado', '', 'Não identificado']);
+  var topMun = topN(cntMun, 8);
+  if (topMun.length) {
+    charts.municipios = new Chart(document.getElementById('chartMunicipios'), {
+      type: 'bar',
+      data: { labels: topMun.map(function(x){return x[0];}), datasets: [{ data: topMun.map(function(x){return x[1];}), backgroundColor: cores(topMun.length), borderRadius: 4, borderSkipped: false, barPercentage: .6 }] },
+      options: Object.assign({}, CHART_OPT, { plugins: Object.assign({}, CHART_OPT.plugins, { legend: { display: false } }) })
+    });
+  }
+
+  // Tipo de Via
+  var cntVia = contarPor(todosRegistros, 'Tipo de Via', ['Nao identificada', '']);
+  var labVia = Object.keys(cntVia), valVia = Object.values(cntVia);
+  if (labVia.length) {
+    charts.via = new Chart(document.getElementById('chartVia'), {
+      type: 'pie',
+      data: { labels: labVia, datasets: [{ data: valVia, backgroundColor: labVia.map(function(v){ return v==='Federal'?'#007B3E':v==='Estadual'?'#1A2B5E':'#8896A8'; }), borderWidth: 2, borderColor: '#F5F7FB' }] },
+      options: { plugins: { legend: { labels: { color:'#4A5568', font:{family:'Outfit',size:11} } }, tooltip: CHART_OPT.plugins.tooltip } }
+    });
+  }
+
+  // Evolução Mensal
+  var meses = {};
+  todosRegistros.forEach(function(n) {
+    var d = n['Data/Hora'] || '';
+    var m = d.substring(3, 10); // MM/YYYY
+    if (m && m.length === 7) meses[m] = (meses[m] || 0) + 1;
+  });
+  var labMes = Object.keys(meses).sort(function(a,b) {
+    var pa = a.split('/'), pb = b.split('/');
+    return (pa[1]+pa[0]) > (pb[1]+pb[0]) ? 1 : -1;
+  });
+  if (labMes.length) {
+    charts.mensal = new Chart(document.getElementById('chartMensal'), {
+      type: 'line',
+      data: { labels: labMes, datasets: [{ data: labMes.map(function(m){return meses[m];}), borderColor: '#D93025', backgroundColor: 'rgba(217,48,37,.08)', fill: true, tension: .4, pointBackgroundColor: '#D93025', pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 }] },
+      options: Object.assign({}, CHART_OPT, { plugins: Object.assign({}, CHART_OPT.plugins, { legend: { display: false } }) })
+    });
+  }
+}
+
+/**
+ * AXIOMA: Classificação visual por jurisdição viária
+ * @source  DNIT — Sistema Nacional de Viação: Federal (BR) ou Estadual (AM)
+ * @axiom_type Normativo (regra condicional com base no SNV)
+ * @ake_rule AKE-AXM-001
+ */
+function badgeVia(v) {
+  if (!v) return '<span class="badge badge-ni">—</span>';
+  if (v === 'Federal')  return '<span class="badge badge-federal">Federal</span>';
+  if (v === 'Estadual') return '<span class="badge badge-estadual">Estadual</span>';
+  return '<span class="badge badge-ni">N/I</span>';
+}
+/**
+ * AXIOMA: Classificação visual por gravidade do sinistro
+ * @source  Classificação DMOB: "fatal" = badge vermelho, demais = badge neutro
+ * @axiom_type Normativo (regra condicional por keyword)
+ * @ake_rule AKE-AXM-001
+ */
+function badgeTipo(v) {
+  if (!v) return '<span class="badge badge-geral">—</span>';
+  if (v.toLowerCase().includes('fatal')) return '<span class="badge badge-fatal">' + v + '</span>';
+  return '<span class="badge badge-geral">' + v + '</span>';
+}
+
+// ============================================================================
+// CAMADA 6 — THE UI (Interface Reativa)
+// Tabela paginada, filtros, exportação CSV, loader, alertas.
+// Regra AKE-UI-001: Zero lógica de negócio na UI.
+// ============================================================================
+
+// ── UI: Filtros e Tabela ──
+function aplicarFiltros() {
+  var q        = (document.getElementById('searchInput').value || '').toLowerCase();
+  var rodSel   = document.getElementById('rodoviaSelect').value;
+  var viaSel   = document.getElementById('viaSelect').value;
+
+  registrosFiltro = todosRegistros.filter(function(n) {
+    var haystack = [
+      n['Título'] || '', n['Rodovia'] || '',
+      n['Município'] || n['Municipio'] || '',
+      n['Fonte'] || '', n['Tipo de Via'] || '',
+      n['Tipo de Acidente/Sinistro'] || ''
+    ].join(' ').toLowerCase();
+
+    if (q && !haystack.includes(q)) return false;
+    if (rodSel && (n['Rodovia'] || '').toUpperCase() !== rodSel.toUpperCase()) return false;
+    if (viaSel && (n['Tipo de Via'] || '') !== viaSel) return false;
+    return true;
+  });
+
+  paginaAtual = 1;
+  renderTabela();
+}
+
+function renderTabela() {
+  var total  = registrosFiltro.length;
+  var inicio = (paginaAtual - 1) * itensPorPagina;
+  var fim    = Math.min(inicio + itensPorPagina, total);
+  var pagina = registrosFiltro.slice(inicio, fim);
+
+  var infoEl = document.getElementById('tableInfo');
+  if (infoEl) infoEl.textContent = total.toLocaleString('pt-BR') + ' notícias' +
+    (total !== todosRegistros.length ? ' (filtradas)' : '');
+
+  var tbody = document.getElementById('tabelaBody');
+  if (!tbody) return;
+
+  if (!pagina.length) {
+    tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">' +
+      '<div class="empty-icon">🔍</div>' +
+      '<div class="empty-title">Nenhuma notícia encontrada</div>' +
+      '<div class="empty-sub">Tente outros termos ou selecione outra rodovia</div>' +
+      '</div></td></tr>';
+    var pag = document.getElementById('paginacao');
+    if (pag) pag.style.display = 'none';
+    return;
+  }
+
+  tbody.innerHTML = pagina.map(function(n, idx) {
+    var titulo = (n['Título'] || '—');
+    if (titulo.length > 80) titulo = titulo.substring(0, 80) + '…';
+    var municipio = n['Município'] || n['Municipio'] || '—';
+    var rodovia   = n['Rodovia'] || '—';
+    var link      = n['Link'] || '#';
+    return '<tr>' +
+      '<td style="color:var(--cinza-aux);font-size:10px">' + (n['ID'] || (inicio+idx+1)) + '</td>' +
+      '<td style="white-space:nowrap;font-size:10px;color:var(--cinza-aux)">' + (n['Data/Hora'] || '—') + '</td>' +
+      '<td style="min-width:220px;font-size:12px">' + titulo + '</td>' +
+      '<td style="white-space:nowrap;font-size:11px;color:var(--cinza-aux)">' + (n['Fonte'] || '—') + '</td>' +
+      '<td>' + badgeVia(n['Tipo de Via']) + '</td>' +
+      '<td style="font-size:11px;font-weight:700;color:var(--amarelo)">' + rodovia + '</td>' +
+      '<td style="font-size:11px">' + municipio + '</td>' +
+      '<td>' + badgeTipo(n['Tipo de Acidente/Sinistro']) + '</td>' +
+      '<td><a href="' + link + '" target="_blank" rel="noopener" class="noticia-link">↗ abrir</a></td>' +
+    '</tr>';
+  }).join('');
+
+  var totalPags = Math.ceil(total / itensPorPagina);
+  var piEl = document.getElementById('pageInfo');
+  if (piEl) piEl.textContent = 'Página ' + paginaAtual + ' de ' + totalPags +
+    ' (' + (inicio+1) + '–' + fim + ' de ' + total + ')';
+
+  var btns = '';
+  btns += '<button class="page-btn" onclick="irPagina(' + (paginaAtual-1) + ')" ' + (paginaAtual<=1?'disabled':'') + '>← Anterior</button>';
+  var de = Math.max(1, paginaAtual-2), ate = Math.min(totalPags, paginaAtual+2);
+  for (var p = de; p <= ate; p++) {
+    btns += '<button class="page-btn' + (p===paginaAtual?' active':'') + '" onclick="irPagina(' + p + ')">' + p + '</button>';
+  }
+  btns += '<button class="page-btn" onclick="irPagina(' + (paginaAtual+1) + ')" ' + (paginaAtual>=totalPags?'disabled':'') + '>Próxima →</button>';
+
+  var pbEl = document.getElementById('pageBtns');
+  if (pbEl) pbEl.innerHTML = btns;
+  var pagEl = document.getElementById('paginacao');
+  if (pagEl) pagEl.style.display = 'flex';
+}
+
+function irPagina(p) {
+  var total = Math.ceil(registrosFiltro.length / itensPorPagina);
+  if (p < 1 || p > total) return;
+  paginaAtual = p;
+  renderTabela();
+  var tc = document.querySelector('.table-card');
+  if (tc) tc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── UI: Exportação CSV ──
+function exportarCSV() {
+  if (!registrosFiltro.length) { showAlert('Carregue os dados primeiro.', 'error'); return; }
+  var cols = Object.keys(registrosFiltro[0]);
+  var csv = cols.join(',') + '\n';
+  registrosFiltro.forEach(function(n) {
+    csv += cols.map(function(c) { return '"' + (n[c]||'').toString().replace(/"/g,'""') + '"'; }).join(',') + '\n';
+  });
+  var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rodovias_am_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+// ============================================================================
+// INICIALIZAÇÃO
+// ============================================================================
+window.addEventListener('load', function() {
+  carregarDados();
+});
+
+// Filtro ao pressionar Enter na busca
+document.addEventListener('DOMContentLoaded', function() {
+  var inp = document.getElementById('searchInput');
+  if (inp) inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') aplicarFiltros(); });
+});
+
+    // AKE UFT-1.0 Build Log Identidade 2026
+    window._VERSION_LOG = window._VERSION_LOG || [];
+    window._VERSION_LOG.push({ rev:"v2.0", data:"2026-05-25", descricao:"Identidade Visual 2026: Lexend/Barlow, navy #1A2B5E, header Gov AM, footer institucional" });
+    window._VICIOS_CONHECIDOS = window._VICIOS_CONHECIDOS || [];
+
+  </script>
+</body>
+</html>
